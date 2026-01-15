@@ -59,7 +59,9 @@ export default function LandingPage() {
                                     <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white">⚡</span>
                                     <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white">🛡️</span>
                                 </div>
-                                <button className="bg-white text-black px-6 py-2 rounded-xl font-bold text-sm">
+                                <button 
+                                    onClick={() => navigate('/dashboard')}
+                                    className="bg-white text-black px-6 py-2 rounded-xl font-bold text-sm">
                                     Book Now
                                 </button>
                             </div>

@@ -10,6 +10,8 @@ import AddVehicle from './pages/AddVehicle';
 import ManageOrders from './pages/ManageOrders';
 import Ticket from './pages/Ticket';
 import ProviderCatalog from './pages/ProviderCatalog';
+import Tracking from './pages/Tracking';
+import AdminProviders from './pages/AdminProviders';
 
 function App() {
   return (
@@ -30,6 +32,8 @@ function App() {
         <Route path="/manage-orders" element={<ManageOrders />} />
         <Route path="/ticket/:id" element={<Ticket />} />
         <Route path="/provider/:id" element={<ProviderCatalog />} />
+        <Route path="/tracking/:id" element={<Tracking />} />
+        <Route path="/admin/providers" element={<AdminProviders />} />
         
         <Route path="/register" element={<h1 className="text-center mt-10 text-white">Halaman Register (Segera)</h1>} />
       </Routes>

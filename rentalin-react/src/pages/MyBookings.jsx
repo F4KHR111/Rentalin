@@ -7,6 +7,14 @@ export default function MyBookings() {
     const [bookings, setBookings] = useState([]);
     const navigate = useNavigate();
 
+    // === STATE BARU UNTUK MODAL RATING ===
+    const [showModal, setShowModal] = useState(false);
+    const [rating, setRating] = useState(0);
+    const [hoverRating, setHoverRating] = useState(0); // Efek hover bintang
+    const [reviewText, setReviewText] = useState('');
+    // Kita butuh menyimpan ID Booking & ID Kendaraan saat modal dibuka
+    const [selectedBooking, setSelectedBooking] = useState(null); 
+
     useEffect(() => {
         if (!localStorage.getItem('token')) navigate('/');
         fetchBookings();
@@ -25,21 +33,15 @@ export default function MyBookings() {
         if (!confirm("Sudah melakukan transfer? Konfirmasi pembayaran sekarang?")) return;
 
         try {
-            // 1. Kirim request update
             await api.put(`/bookings/${id}/status`, { status: 'paid' });
-            
-            // 2. Beri feedback
             alert("Pembayaran Terkirim! ⏳\nMohon tunggu konfirmasi dari Penyedia Rental.");
             
-            // 3. (PENTING) Tunggu 500ms agar database sempat update, lalu refresh data
             setTimeout(() => {
                 fetchBookings();
-                // Opsional: Reload halaman total jika fetchBookings tidak mempan
-                // window.location.reload(); 
             }, 500);
 
         } catch (error) {
-            console.error(error); // Cek console browser untuk liat error asli
+            console.error(error); 
             alert("Gagal memproses pembayaran. Cek koneksi atau coba lagi.");
         }
     };
@@ -48,18 +50,17 @@ export default function MyBookings() {
     const getStatusColor = (status) => {
         switch (status) {
             case 'pending': return 'bg-gray-500/20 text-gray-400 border border-gray-500/30';
-            case 'paid': return 'bg-orange-500/20 text-orange-400 border border-orange-500/50 animate-pulse'; // <--- OREN & KEDIP
+            case 'paid': return 'bg-orange-500/20 text-orange-400 border border-orange-500/50 animate-pulse';
             case 'confirmed': return 'bg-green-500/20 text-green-400 border border-green-500/50 shadow-[0_0_10px_rgba(74,222,128,0.2)]';
             case 'completed': return 'bg-blue-500/20 text-blue-400 border border-blue-500/50';
             default: return 'bg-gray-500/20 text-gray-300';
         }
     };
 
-    // LOGIKA LABEL STATUS (Biar Manusiawi)
     const getStatusLabel = (status) => {
         switch (status) {
             case 'pending': return 'Belum Bayar';
-            case 'paid': return 'Menunggu Konfirmasi'; // <--- Teks Jelas
+            case 'paid': return 'Menunggu Konfirmasi';
             case 'confirmed': return 'Sedang Disewa';
             case 'completed': return 'Selesai';
             case 'cancelled': return 'Dibatalkan';
@@ -67,33 +68,44 @@ export default function MyBookings() {
         }
     };
     
-    const handleRating = async (booking) => {
-        // UI Simpel pakai Prompt dulu (Bisa diganti Modal kalau mau lebih bagus)
-        const score = prompt("Beri rating 1-5 untuk kendaraan ini:");
-        if (!score || score < 1 || score > 5) return alert("Rating harus 1-5");
-        
-        const comment = prompt("Tulis ulasan singkat:");
-        
+    // === 1. FUNGSI BUKA MODAL (PENGGANTI PROMPT) ===
+    const openRatingModal = (booking) => {
+        setSelectedBooking(booking); // Simpan data booking yang mau dinilai
+        setRating(0);
+        setReviewText('');
+        setShowModal(true);
+    };
+
+    // === 2. FUNGSI KIRIM RATING (MODERN) ===
+    const submitRating = async () => {
+        if (rating === 0) return alert("Minimal kasih 1 bintang dong! ⭐");
+
         try {
+            // Menggunakan endpoint asli kamu: /vehicles/review
             await api.post('/vehicles/review', {
-                id_booking: booking.id,
-                id_kendaraan: booking.id_kendaraan, // Pastikan backend kirim ini di my-bookings
-                rating: score,
-                komentar: comment
+                id_booking: selectedBooking.id,
+                id_kendaraan: selectedBooking.id_kendaraan, // Data diambil dari state
+                rating: rating,
+                komentar: reviewText
             });
+
             alert("Terima kasih atas ulasan Anda!");
-            // Refresh halaman/data
+            setShowModal(false); // Tutup modal
+            fetchBookings(); // Refresh data
+
         } catch (error) {
+            console.error("Gagal kirim review:", error);
             alert("Gagal mengirim ulasan.");
         }
     };
 
     return (
-        <div className="min-h-screen pb-20">
+        <div className="min-h-screen pb-20"> {/* Tambah bg-dark biar konsisten */}
             <Navbar />
 
-            <div className="max-w-4xl mx-auto px-4">
-                <h2 className="text-2xl font-bold text-white mb-6">Riwayat Pesanan Saya</h2>
+            {/* Ganti pt-10 jadi pt-32 biar gak ketabrak Navbar baru */}
+            <div className="max-w-4xl mx-auto px-4 pt-5"> 
+                <h2 className="text-2xl font-bold text-white mb-6 drop-shadow-md">Riwayat Pesanan Saya</h2>
 
                 <div className="space-y-4">
                     {bookings.length > 0 ? bookings.map((booking) => (
@@ -101,7 +113,7 @@ export default function MyBookings() {
                             
                             {/* Info Kendaraan */}
                             <div className="flex items-center gap-5 w-full md:w-auto">
-                                <div className="w-24 h-24 rounded-xl overflow-hidden bg-gray-800 relative">
+                                <div className="w-24 h-24 rounded-xl overflow-hidden bg-gray-800 relative border border-white/10">
                                     <img 
                                         src={`http://localhost:3000/uploads/${booking.gambar_url}`} 
                                         alt={booking.nama_kendaraan} 
@@ -115,7 +127,7 @@ export default function MyBookings() {
                                         {new Date(booking.tanggal_mulai).toLocaleDateString()} — {new Date(booking.tanggal_selesai).toLocaleDateString()}
                                     </p>
                                     
-                                    {/* BADGE STATUS YANG SUDAH DIPERBAIKI */}
+                                    {/* Badge Status */}
                                     <div className="mt-3">
                                         <span className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide ${getStatusColor(booking.status)}`}>
                                             {getStatusLabel(booking.status)}
@@ -142,7 +154,6 @@ export default function MyBookings() {
                                     </button>
                                 )}
 
-                                {/* Indikator Teks Tambahan untuk PAID */}
                                 {booking.status === 'paid' && (
                                     <div className="text-orange-300 text-xs font-medium bg-orange-500/10 px-3 py-2 rounded-lg border border-orange-500/20 flex items-center gap-2">
                                         <span className="animate-spin">⏳</span> Menunggu Verifikasi Admin
@@ -159,8 +170,9 @@ export default function MyBookings() {
                                 )}
 
                                 {booking.status === 'completed' && (
+                                    // UBAH DISINI: Panggil openRatingModal, bukan handleRating
                                     <button 
-                                        onClick={() => handleRating(booking)}
+                                        onClick={() => openRatingModal(booking)}
                                         className="w-full md:w-auto bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 text-sm font-bold px-6 py-2.5 rounded-xl border border-yellow-500/50 transition flex items-center justify-center gap-2 mt-2"
                                     >
                                         <span>⭐</span> Beri Ulasan
@@ -187,6 +199,63 @@ export default function MyBookings() {
                     )}
                 </div>
             </div>
+
+            {/* === MODAL RATING POP-UP (YANG DIINGINKAN) === */}
+            {showModal && (
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-fadeIn">
+                    <div className="bg-[#1e293b] border border-white/10 p-8 rounded-3xl shadow-2xl w-full max-w-md relative transform transition-all scale-100">
+                        
+                        <h3 className="text-2xl font-bold text-white text-center mb-2">Bagaimana Pengalamanmu?</h3>
+                        <p className="text-gray-400 text-center text-sm mb-6">Berikan rating untuk {selectedBooking?.nama_kendaraan}</p>
+
+                        {/* Bintang Interaktif */}
+                        <div className="flex justify-center gap-2 mb-6">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                                <button
+                                    key={star}
+                                    onClick={() => setRating(star)}
+                                    onMouseEnter={() => setHoverRating(star)}
+                                    onMouseLeave={() => setHoverRating(0)}
+                                    className="transition-transform hover:scale-125 focus:outline-none"
+                                >
+                                    <span className={`text-4xl transition-colors duration-200 ${
+                                        star <= (hoverRating || rating) 
+                                        ? 'text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.5)]' 
+                                        : 'text-gray-600'
+                                    }`}>
+                                        ★
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Input Komentar */}
+                        <textarea 
+                            value={reviewText}
+                            onChange={(e) => setReviewText(e.target.value)}
+                            placeholder="Tulis ulasan singkat (opsional)..."
+                            className="w-full bg-black/30 border border-white/10 rounded-xl p-4 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 mb-6 resize-none h-24"
+                        ></textarea>
+
+                        {/* Tombol Aksi */}
+                        <div className="flex gap-3">
+                            <button 
+                                onClick={() => setShowModal(false)}
+                                className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-xl font-bold transition"
+                            >
+                                Batal
+                            </button>
+                            <button 
+                                onClick={submitRating}
+                                className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white py-3 rounded-xl font-bold shadow-lg transition"
+                            >
+                                Kirim Ulasan 🚀
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

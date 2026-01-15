@@ -120,7 +120,7 @@ export default function VehicleDetail() {
             <style>{customDatepickerStyle}</style> 
             <Navbar />
             
-            <div className="max-w-5xl mx-auto px-4">
+            <div className="max-w-5xl mx-auto px-4 pt-10">
                 <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row">
                     
                     {/* BAGIAN GAMBAR (DIPERBAIKI) */}
